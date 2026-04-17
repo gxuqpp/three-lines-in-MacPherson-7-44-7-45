@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>麦弗逊式悬架导向机构分析</title>
+<style>
+:root {
+  --bg:      #07101a;
+  --panel:   #0d1e30;
+  --panel2:  #0a1826;
+  --border:  #1a3a5c;
+  --orange:  #f07820;
+  --oglow:   rgba(240,120,32,0.16);
+  --blue:    #58b8ff;
+  --bglow:   rgba(88,184,255,0.13);
+  --green:   #3ee89a;
+  --gglow:   rgba(62,232,154,0.13);
+  --red:     #ff6060;
+  --rglow:   rgba(255,96,96,0.14);
+  --yellow:  #f8d040;
+  --yglow:   rgba(248,208,64,0.13);
+  --purple:  #c080ff;
+  --pglow:   rgba(192,128,255,0.13);
+  --white:   #e8f4ff;
+  --muted:   #6a90b4;
+  --text:    #b0cce4;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{font-size:18px;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+  min-height:100vh;
+  padding-bottom:60px;
+}
+
+/* ═══ APP ═══ */
+.app{max-width:980px;margin:0 auto;padding:0 12px;}
+
+/* ═══ HEADER ═══ */
+.hdr{
+  text-align:center;padding:24px 0 16px;
+  margin-bottom:20px;border-bottom:2px solid var(--border);
+}
+.hdr h1{font-size:1.5rem;color:var(--white);font-weight:700;line-height:1.35;}
+.hdr p{font-size:.95rem;color:var(--muted);margin-top:6px;line-height:1.5;}
+
+/* ═══ TAB NAV ═══ */
+.tabs{
+  display:flex;gap:6px;margin-bottom:18px;
+  background:var(--panel2);border:2px solid var(--border);
+  border-radius:12px;padding:5px;
+}
+.tab{
+  flex:1;padding:11px 6px;border:none;background:transparent;
+  color:var(--muted);font-size:.95rem;font-family:inherit;
+  border-radius:8px;cursor:pointer;transition:all .25s;text-align:center;
+  line-height:1.3;
+}
+.tab.active{
+  background:var(--oglow);border:1.5px solid var(--orange);
+  color:var(--orange);font-weight:700;
+}
+
+/* ═══ SECTION ═══ */
+.section{display:none;}
+.section.active{display:block;}
+
+/* ═══ CARD ═══ */
+.card{
+  background:var(--panel);border:2px solid var(--border);
+  border-radius:12px;margin-bottom:16px;overflow:hidden;
+}
+.card-hdr{
+  display:flex;align-items:center;gap:10px;
+  padding:13px 18px;border-bottom:1.5px solid var(--border);
+}
+.card-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.card-title{font-size:1.1rem;font-weight:700;color:var(--white);}
+.card-sub{font-size:.88rem;color:var(--muted);margin-left:auto;}
+.card-body{padding:16px 18px;}
+
+/* ═══ PARAM GRID ═══ */
+.param-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;}
+.pg-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;padding:9px 10px;
+  background:var(--bg);border:1.5px solid var(--border);border-radius:9px;}
+.pg-label{flex:1;font-size:.95rem;color:var(--text);line-height:1.3;}
+.pg-label em{font-style:italic;font-family:Georgia,serif;color:var(--white);font-size:1.05rem;}
+.pg-label small{display:block;font-size:.78rem;color:var(--muted);margin-top:2px;}
+.pg-inp{
+  width:82px;background:var(--panel);border:1.5px solid var(--border);
+  border-radius:7px;color:var(--white);font-size:1.1rem;
+  font-family:"Consolas",monospace;padding:6px 8px;text-align:right;
+  -moz-appearance:textfield;
+}
+.pg-inp::-webkit-inner-spin-button,.pg-inp::-webkit-outer-spin-button{-webkit-appearance:none;}
+.pg-inp:focus{outline:none;border-color:var(--orange);}
+.pg-unit{font-size:.85rem;color:var(--muted);min-width:24px;}
+
+.slide-row{padding:2px 10px 10px;background:var(--bg);
+  border:1.5px solid var(--border);border-top:none;
+  border-radius:0 0 9px 9px;margin-top:-10px;margin-bottom:9px;}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:6px;
+  background:var(--border);border-radius:4px;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:22px;height:22px;
+  background:var(--orange);border-radius:50%;cursor:pointer;border:none;
+}
+input[type=range]::-moz-range-thumb{
+  width:22px;height:22px;background:var(--orange);
+  border-radius:50%;cursor:pointer;border:none;
+}
+
+/* ═══ FORMULA BOX ═══ */
+.fbox{
+  background:var(--bg);border:2px solid var(--border);
+  border-radius:10px;padding:14px 16px;margin-bottom:14px;
+}
+.fbox-lbl{font-size:.9rem;color:var(--muted);margin-bottom:8px;font-weight:600;}
+.fbox-eq{
+  font-family:Georgia,serif;font-style:italic;
+  font-size:1.1rem;color:var(--white);line-height:1.8;
+}
+.fbox-eq .fval{color:var(--orange);font-weight:700;font-size:1.2rem;font-style:normal;}
+.fbox-eq .fhi{color:var(--blue);}
+.fbox-eq .flo{color:var(--green);}
+
+/* ═══ RESULT DISPLAY ═══ */
+.result-row{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap;}
+.rnum{
+  flex:1;min-width:140px;
+  background:var(--bg);border:2px solid var(--border);
+  border-radius:10px;padding:14px 16px;text-align:center;
+}
+.rnum-label{font-size:.88rem;color:var(--muted);margin-bottom:6px;}
+.rnum-val{font-size:1.6rem;font-weight:700;font-family:"Consolas",monospace;}
+.rnum-sub{font-size:.8rem;color:var(--muted);margin-top:4px;}
+
+/* Progress bar */
+.prog-wrap{margin-bottom:14px;}
+.prog-label{font-size:.9rem;color:var(--text);margin-bottom:6px;display:flex;justify-content:space-between;}
+.prog-track{height:14px;background:var(--border);border-radius:7px;overflow:hidden;position:relative;}
+.prog-fill{height:100%;border-radius:7px;transition:width .4s ease;}
+.prog-mark{
+  position:absolute;top:0;bottom:0;width:2.5px;
+  background:rgba(255,255,255,.35);
+}
+
+/* ═══ SENSITIVITY TABLE ═══ */
+.sens-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.sens-item{
+  background:var(--bg);border:1.5px solid var(--border);
+  border-radius:9px;padding:12px 14px;
+}
+.sens-name{font-size:.9rem;color:var(--muted);margin-bottom:6px;}
+.sens-name em{font-style:italic;font-family:Georgia,serif;color:var(--white);}
+.sens-bar-wrap{height:9px;background:var(--border);border-radius:5px;overflow:hidden;margin-bottom:5px;}
+.sens-bar{height:100%;border-radius:5px;}
+.sens-txt{font-size:.82rem;color:var(--muted);}
+.sens-txt strong{color:var(--text);}
+
+/* ═══ DIAGRAM ═══ */
+.diag-wrap{
+  background:var(--bg);border:1.5px solid var(--border);
+  border-radius:10px;padding:8px;
+}
+.diag-wrap svg{width:100%;height:auto;display:block;}
+
+/* ═══ THREE-AXIS SECTION ═══ */
+.axis-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.atab{
+  flex:1;min-width:120px;padding:11px 8px;border:2px solid var(--border);
+  background:var(--bg);color:var(--muted);border-radius:9px;
+  font-size:.95rem;font-family:inherit;cursor:pointer;
+  transition:all .25s;text-align:center;line-height:1.3;
+}
+.atab.on{font-weight:700;}
+.atab[data-axis="1"].on{border-color:var(--blue);color:var(--blue);background:var(--bglow);}
+.atab[data-axis="2"].on{border-color:var(--green);color:var(--green);background:var(--gglow);}
+.atab[data-axis="3"].on{border-color:var(--purple);color:var(--purple);background:var(--pglow);}
+
+.axis-panel{display:none;}
+.axis-panel.on{display:block;}
+
+.reason-box{
+  background:var(--bg);border-left:4px solid var(--border);
+  border-radius:0 10px 10px 0;padding:14px 16px;
+  margin-bottom:14px;line-height:1.7;font-size:.95rem;
+}
+.reason-box.blue{border-color:var(--blue);}
+.reason-box.green{border-color:var(--green);}
+.reason-box.purple{border-color:var(--purple);}
+.reason-box strong{color:var(--white);}
+.reason-box .hi-blue{color:var(--blue);font-weight:700;}
+.reason-box .hi-green{color:var(--green);font-weight:700;}
+.reason-box .hi-purple{color:var(--purple);font-weight:700;}
+.reason-box .hi-orange{color:var(--orange);font-weight:700;}
+.reason-box .hi-red{color:var(--red);font-weight:700;}
+
+.effect-row{
+  display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;
+}
+.effect-card{
+  flex:1;min-width:140px;
+  background:var(--panel);border:1.5px solid var(--border);
+  border-radius:9px;padding:12px 14px;
+}
+.effect-card-title{font-size:.88rem;color:var(--muted);margin-bottom:6px;}
+.effect-card-val{font-size:1.05rem;color:var(--white);font-weight:700;line-height:1.4;}
+
+/* ═══ NOTE BOX ═══ */
+.notebox{
+  background:var(--panel2);border-left:4px solid var(--yellow);
+  border-radius:0 9px 9px 0;padding:12px 15px;
+  font-size:.92rem;color:var(--muted);line-height:1.65;margin-bottom:14px;
+}
+.notebox strong{color:var(--text);}
+
+/* ═══ SUMMARY TABLE ═══ */
+.sum-table{width:100%;border-collapse:collapse;font-size:.92rem;}
+.sum-table th{
+  background:var(--panel2);color:var(--muted);
+  padding:10px 12px;text-align:left;border-bottom:2px solid var(--border);
+  font-weight:600;
+}
+.sum-table td{
+  padding:11px 12px;border-bottom:1px solid var(--border);
+  color:var(--text);vertical-align:top;line-height:1.5;
+}
+.sum-table tr:last-child td{border-bottom:none;}
+.sum-table td:first-child{color:var(--white);font-weight:700;white-space:nowrap;}
+
+/* ═══ MOBILE ═══ */
+@media(max-width:660px){
+  html{font-size:17px;}
+  .param-grid{grid-template-columns:1fr;}
+  .sens-grid{grid-template-columns:1fr;}
+  .result-row{flex-direction:column;}
+  .effect-row{flex-direction:column;}
+  .tabs{flex-wrap:wrap;}
+  .tab{min-width:calc(50% - 4px);flex:none;}
+  .hdr h1{font-size:1.3rem;}
+  .card-body{padding:14px 14px;}
+  .pg-inp{width:76px;}
+}
+@media(max-width:400px){
+  html{font-size:16px;}
+  .app{padding:0 8px;}
+  .card-body{padding:12px 12px;}
+}
+user-select: none
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Header -->
+<div class="hdr">
+  <h1>麦弗逊式独立悬架导向机构分析</h1>
+  <p>《汽车设计》第6版 · 第七章第五节 · 式7-44 / 7-45 · 三线不共线原理</p>
+</div>
+
+<!-- Tab Nav -->
+<div class="tabs">
+  <button class="tab active" data-tab="calc">📐 公式计算器</button>
+  <button class="tab" data-tab="sense">📊 参数影响分析</button>
+  <button class="tab" data-tab="axes">🔍 三线不共线原理</button>
+  <button class="tab" data-tab="guide">📖 设计指南</button>
+</div>
+
+<!-- ══════════════════════════════════
+     TAB 1: 公式计算器
+═══════════════════════════════════ -->
+<div class="section active" id="tab-calc">
+
+  <!-- 参数输入 -->
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-dot" style="background:var(--orange)"></div>
+      <span class="card-title">几何与载荷参数输入</span>
+      <span class="card-sub">参考图7-61</span>
+    </div>
+    <div class="card-body">
+
+      <!-- 载荷参数 -->
+      <div style="font-size:.92rem;color:var(--orange);font-weight:700;margin-bottom:10px;letter-spacing:.05em;">
+        ▸ 载荷参数
+      </div>
+      <div class="param-grid">
+        <div>
+          <div class="pg-row">
+            <div class="pg-label"><em>F₁</em><small>前轮静载荷 (N)</small></div>
+            <input class="pg-inp" id="iF1" type="number" value="3500" min="500" max="8000" step="50">
+            <span class="pg-unit">N</span>
+          </div>
+          <div class="slide-row"><input type="range" id="sF1" min="500" max="8000" step="50" value="3500"></div>
+        </div>
+        <div>
+          <div class="pg-row">
+            <div class="pg-label"><em>F₆</em><small>弹簧轴向力 (N)（仅7-45）</small></div>
+            <input class="pg-inp" id="iF6" type="number" value="2000" min="0" max="8000" step="50">
+            <span class="pg-unit">N</span>
+          </div>
+          <div class="slide-row"><input type="range" id="sF6" min="0" max="8000" step="50" value="2000"></div>
+        </div>
+      </div>
+
+      <!-- 几何参数 -->
+      <div style="font-size:.92rem;color:var(--blue);font-weight:700;margin:10px 0 10px;letter-spacing:.05em;">
+        ▸ 几何尺寸参数（参见下方示意图）
+      </div>
+      <div class="param-grid">
+        <div>
+          <div class="pg-row">
+            <div class="pg-label"><em>a</em><small>车轮接地点到减振器轴线水平距 (mm)</small></div>
+            <input class="pg-inp" id="ia" type="number" value="150" min="10" max="350" step="5">
+            <span class="pg-unit">mm</span>
+          </div>
+          <div class="slide-row"><input type="range" id="sa" min="10" max="350" step="5" value="150"></div>
+        </div>
+        <div>
+          <div class="pg-row">
+            <div class="pg-label"><em>b</em><small>导向套下端到车身固定点距 (mm)</small></div>
+            <input class="pg-inp" id="ib2" type="number" value="100" min="10" max="400" step="5">
+            <span class="pg-unit">mm</span>
+          </div>
+          <div class="slide-row"><input type="range" id="sb2" min="10" max="400" step="5" value="100"></div>
+        </div>
+        <div>
+          <div class="pg-row">
+            <div class="pg-label"><em>c</em><small>导向套下端到弹簧座距 (mm)</small></div>
+            <input class="pg-inp" id="ic" type="number" value="80" min="0" max="300" step="5">
+            <span class="pg-unit">mm</span>
+          </div>
+          <div class="slide-row"><input type="range" id="sc" min="0" max="300" step="5" value="80"></div>
+        </div>
+        <div>
+          <div class="pg-row">
+            <div class="pg-label"><em>d</em><small>导向套全长（上下端距）(mm)</small></div>
+            <input class="pg-inp" id="id2" type="number" value="200" min="50" max="500" step="5">
+            <span class="pg-unit">mm</span>
+          </div>
+          <div class="slide-row"><input type="range" id="sd2" min="50" max="500" step="5" value="200"></div>
+        </div>
+        <div>
+          <div class="pg-row">
+            <div class="pg-label"><em>s</em><small>弹簧轴线与减振器轴线偏距 (mm)（7-45）</small></div>
+            <input class="pg-inp" id="is" type="number" value="0" min="0" max="100" step="2">
+            <span class="pg-unit">mm</span>
+          </div>
+          <div class="slide-row"><input type="range" id="ss" min="0" max="100" step="2" value="0"></div>
+        </div>
+      </div>
+
+      <!-- SVG 示意图 -->
+      <div style="font-size:.92rem;color:var(--green);font-weight:700;margin:12px 0 10px;letter-spacing:.05em;">
+        ▸ 几何参数示意图（图7-61简化）
+      </div>
+      <div class="diag-wrap">
+        <svg id="param-svg" viewBox="0 0 520 380" xmlns="http://www.w3.org/2000/svg">
+          <!-- drawn by JS -->
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 公式结果 -->
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-dot" style="background:var(--blue)"></div>
+      <span class="card-title">导向套横向力 F₃ 计算结果</span>
+    </div>
+    <div class="card-body">
+
+      <!-- 7-44 -->
+      <div class="fbox">
+        <div class="fbox-lbl">式7-44（弹簧与减振器共轴，s = 0）</div>
+        <div class="fbox-eq">
+          F₃ = <span class="fhi">F₁ · a · d</span> / [<span class="flo">(c+b)(d-c)</span>]
+          &nbsp;=&nbsp;<span class="fval" id="r44">—</span> N
+        </div>
+      </div>
+
+      <!-- 7-45 -->
+      <div class="fbox">
+        <div class="fbox-lbl">式7-45（弹簧偏置，s > 0，减小 F₃）</div>
+        <div class="fbox-eq">
+          F₃ = <span class="fhi">F₁·a·d / [(c+b)(d-c)]</span>
+          &nbsp;−&nbsp;<span style="color:var(--yellow)">F₆·s / (d-c)</span>
+          &nbsp;=&nbsp;<span class="fval" id="r45">—</span> N
+        </div>
+      </div>
+
+      <!-- 结果数 -->
+      <div class="result-row">
+        <div class="rnum">
+          <div class="rnum-label">F₃（7-44，共轴）</div>
+          <div class="rnum-val" id="rv44" style="color:var(--blue)">—</div>
+          <div class="rnum-sub">N</div>
+        </div>
+        <div class="rnum">
+          <div class="rnum-label">F₃（7-45，偏置弹簧）</div>
+          <div class="rnum-val" id="rv45" style="color:var(--green)">—</div>
+          <div class="rnum-sub">N</div>
+        </div>
+        <div class="rnum">
+          <div class="rnum-label">弹簧减小量 ΔF₃</div>
+          <div class="rnum-val" id="rvd" style="color:var(--yellow)">—</div>
+          <div class="rnum-sub">N（F₆·s/(d-c)）</div>
+        </div>
+        <div class="rnum">
+          <div class="rnum-label">F₃/F₁ 比率</div>
+          <div class="rnum-val" id="rvr" style="color:var(--orange)">—</div>
+          <div class="rnum-sub">（偏置后）</div>
+        </div>
+      </div>
+
+      <!-- F₃/F₁ 进度条 -->
+      <div class="prog-wrap">
+        <div class="prog-label">
+          <span>F₃ / F₁ 比率（越小越好）</span>
+          <span id="prog-pct" style="color:var(--orange)">—%</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="prog-fill44" style="background:var(--blue);height:50%;top:0;border-radius:7px 7px 0 0;position:absolute;"></div>
+          <div class="prog-fill" id="prog-fill45" style="background:var(--green);height:50%;bottom:0;border-radius:0 0 7px 7px;position:absolute;"></div>
+          <div class="prog-mark" style="left:33%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:4px;">
+          <span>0%</span><span style="left:33%">33%</span><span>100%</span>
+        </div>
+      </div>
+
+      <div class="notebox">
+        <strong>设计准则：</strong>F₃ 越大 → 活塞杆与导向套间摩擦力 F₃·f 越大（f 为摩擦因数）→ 高频小振幅工况下悬架卡滞，隔振性能恶化。乘用车通常希望 F₃/F₁ &lt; 30%。
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     TAB 2: 参数影响分析
+═══════════════════════════════════ -->
+<div class="section" id="tab-sense">
+
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-dot" style="background:var(--yellow)"></div>
+      <span class="card-title">各参数对 F₃ 的影响（灵敏度分析）</span>
+    </div>
+    <div class="card-body">
+      <div class="notebox">
+        以当前输入值为基准，将每个参数各自增大 10%，观察 F₃ 的变化百分比。<strong>条形越长 = 该参数对 F₃ 影响越大</strong>。
+      </div>
+      <div class="sens-grid" id="sens-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-dot" style="background:var(--blue)"></div>
+      <span class="card-title">F₃ 与参数 a 的关系曲线</span>
+      <span class="card-sub">其他参数取当前值</span>
+    </div>
+    <div class="card-body">
+      <div class="diag-wrap">
+        <svg id="curve-svg" viewBox="0 0 500 240" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div style="font-size:.88rem;color:var(--muted);margin-top:8px;line-height:1.6;">
+        <span style="color:var(--blue)">━━</span> 式7-44（共轴）&nbsp;&nbsp;
+        <span style="color:var(--green)">━━</span> 式7-45（偏置弹簧 s）&nbsp;&nbsp;
+        <span style="color:var(--orange)">●</span> 当前工况点
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-dot" style="background:var(--green)"></div>
+      <span class="card-title">减小 F₃ 的工程措施对比</span>
+    </div>
+    <div class="card-body">
+      <div style="overflow-x:auto;">
+        <table class="sum-table">
+          <thead>
+            <tr>
+              <th>措施</th>
+              <th>公式中体现</th>
+              <th>效果</th>
+              <th>代价 / 限制</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>增大 c+b</td>
+              <td>分母 (c+b)(d-c) ↑</td>
+              <td>F₃ 减小</td>
+              <td>悬架占空间增大，发动机舱布置困难</td>
+            </tr>
+            <tr>
+              <td>减小 a</td>
+              <td>分子 a ↓</td>
+              <td>F₃ 显著减小</td>
+              <td>将G点外伸至车轮内部→主销轴线≠滑柱轴线（三线不共线原因1）</td>
+            </tr>
+            <tr>
+              <td>弹簧偏置 s</td>
+              <td>式7-45 减去 F₆s/(d-c)</td>
+              <td>F₃ 直接抵消</td>
+              <td>弹簧轴线≠减振器轴线（三线不共线原因2）</td>
+            </tr>
+            <tr>
+              <td>增大减振器轴线倾斜度</td>
+              <td>间接减小等效 a</td>
+              <td>F₃ 减小</td>
+              <td>倾斜度受布置空间限制</td>
+            </tr>
+            <tr>
+              <td>减摩材料 + 特殊工艺</td>
+              <td>降低摩擦因数 f</td>
+              <td>摩擦力 F₃f ↓</td>
+              <td>成本较高</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════
+     TAB 3: 三线不共线原理
+═══════════════════════════════════ -->
+<div class="section" id="tab-axes">
+
+  <div class="notebox" style="margin-bottom:16px;">
+    麦弗逊式悬架中，<strong>主销轴线（kingpin）、滑柱轴线（strut）、弹簧轴线（spring）</strong>三线刻意设计为不在同一直线上。点击下方选项，逐条理解原因。
+  </div>
+
+  <div class="axis-tabs">
+    <button class="atab on" data-axis="1">① 主销轴线 ≠ 滑柱轴线</button>
+    <button class="atab" data-axis="2">② 弹簧轴线 ≠ 减振器轴线</button>
+    <button class="atab" data-axis="3">③ 三线综合效果</button>
+  </div>
+
+  <!-- Panel 1: Kingpin ≠ Strut -->
+  <div class="axis-panel on" id="axis-1">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-dot" style="background:var(--blue)"></div>
+        <span class="card-title">① 主销轴线 ≠ 滑柱轴线</span>
+      </div>
+      <div class="card-body">
+
+        <div class="reason-box blue">
+          <strong>核心问题：</strong>若主销轴线与滑柱轴线重合（G点在减振器轴线上），则力臂 <span class="hi-blue">a</span> 很大 → <span class="hi-red">F₃ 大</span> → 活塞杆与导向套摩擦力大 → 悬架卡滞。
+        </div>
+
+        <div class="reason-box blue">
+          <strong>解决方法（图7-61）：</strong>将下横臂铰点 G 从减振器轴线位置<span class="hi-blue">向车轮方向外伸至车轮内部</span>（移动 G 点）。这使得：
+          <br>① 主销轴线（通过移动后的 G 点与上安装点 E）与滑柱轴线分离；
+          <br>② 力臂 <span class="hi-blue">a</span> 显著缩短 → <span class="hi-green">F₃ 大幅减小</span>（式7-44 分子减小）；
+          <br>③ 同时使主销偏移距 <span class="hi-orange">r_s 变为负值</span>（负主销偏移距）→ 制动时稳定方向盘。
+        </div>
+
+        <div class="effect-row">
+          <div class="effect-card">
+            <div class="effect-card-title">G点在轴线上（传统布置）</div>
+            <div class="effect-card-val" style="color:var(--red)">
+              a 大（≈150~200mm）<br>F₃ 大<br>主销偏移距 r_s 为正值<br>制动时方向盘抖动
+            </div>
+          </div>
+          <div class="effect-card">
+            <div class="effect-card-title">G点外伸至车轮内部（现代布置）</div>
+            <div class="effect-card-val" style="color:var(--green)">
+              a 减小（甚至→0）<br>F₃ 大幅减小<br>主销偏移距 r_s 为负值<br>制动时方向盘稳定
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG diagram: G point shift -->
+        <div class="diag-wrap">
+          <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" id="axis1-svg"></svg>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 2: Spring ≠ Strut -->
+  <div class="axis-panel" id="axis-2">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-dot" style="background:var(--green)"></div>
+        <span class="card-title">② 弹簧轴线 ≠ 减振器轴线</span>
+      </div>
+      <div class="card-body">
+
+        <div class="reason-box green">
+          <strong>核心问题：</strong>即使将 G 点外伸缩短 a，导向套横向力 F₃ 仍不为零。共轴时（s=0）弹簧无法对 F₃ 产生任何补偿。
+        </div>
+
+        <div class="reason-box green">
+          <strong>解决方法（式7-45）：</strong>将弹簧下端尽量靠近车轮，使弹簧轴线与减振器轴线产生<span class="hi-green">偏距 s</span>。弹簧轴向力 F₆ 通过偏距 s 产生力矩，对导向套产生<span class="hi-green">与 F₃ 方向相反的侧向力</span>，公式为：
+          <br><br>
+          <span style="font-family:Georgia,serif;font-style:italic;color:var(--white);font-size:1.05rem;">
+            ΔF₃ = F₆ · s / (d-c)
+          </span>
+          <br><br>
+          此值从式7-44的 F₃ 中减去，F₃ 净值降低。<span class="hi-green">s 越大，补偿越多。</span>
+        </div>
+
+        <div class="effect-row">
+          <div class="effect-card">
+            <div class="effect-card-title">弹簧与减振器共轴（s = 0）</div>
+            <div class="effect-card-val" style="color:var(--red)">
+              使用式7-44<br>F₃ 较大<br>弹簧力不补偿 F₃<br>摩擦力较大
+            </div>
+          </div>
+          <div class="effect-card">
+            <div class="effect-card-title">弹簧偏置（s &gt; 0）</div>
+            <div class="effect-card-val" style="color:var(--green)">
+              使用式7-45<br>F₃ 减小 ΔF₃ = F₆s/(d-c)<br>弹簧主动补偿横向力<br>摩擦力减小，平顺性↑
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive s slider -->
+        <div style="margin-top:14px;">
+          <div style="font-size:.92rem;color:var(--muted);margin-bottom:8px;">
+            调节偏距 <em style="font-style:italic;font-family:Georgia,serif;color:var(--white)">s</em>，观察 F₃ 变化（基于计算器当前参数）：
+          </div>
+          <input type="range" id="s2-slider" min="0" max="80" step="2" value="0"
+            style="width:100%;margin-bottom:10px;">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <div class="rnum" style="min-width:120px;">
+              <div class="rnum-label">偏距 s</div>
+              <div class="rnum-val" id="s2-val" style="color:var(--yellow)">0</div>
+              <div class="rnum-sub">mm</div>
+            </div>
+            <div class="rnum" style="min-width:120px;">
+              <div class="rnum-label">F₃（共轴）</div>
+              <div class="rnum-val" id="s2-f44" style="color:var(--blue)">—</div>
+              <div class="rnum-sub">N</div>
+            </div>
+            <div class="rnum" style="min-width:120px;">
+              <div class="rnum-label">F₃（偏置后）</div>
+              <div class="rnum-val" id="s2-f45" style="color:var(--green)">—</div>
+              <div class="rnum-sub">N</div>
+            </div>
+            <div class="rnum" style="min-width:120px;">
+              <div class="rnum-label">减小量 ΔF₃</div>
+              <div class="rnum-val" id="s2-df" style="color:var(--orange)">—</div>
+              <div class="rnum-sub">N</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG: spring offset diagram -->
+        <div class="diag-wrap" style="margin-top:14px;">
+          <svg viewBox="0 0 480 260" xmlns="http://www.w3.org/2000/svg" id="axis2-svg"></svg>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 3: Combined -->
+  <div class="axis-panel" id="axis-3">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-dot" style="background:var(--purple)"></div>
+        <span class="card-title">③ 三线综合效果 — 为什么必须三线不共线</span>
+      </div>
+      <div class="card-body">
+
+        <div class="reason-box purple">
+          <strong>从公式7-44/7-45可以看出：</strong>导向套横向力 F₃ 的大小，受两组完全独立的设计变量控制。
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="sum-table">
+            <thead>
+              <tr>
+                <th>不共线关系</th>
+                <th>设计手段</th>
+                <th>影响的参数</th>
+                <th>对 F₃ 的作用</th>
+                <th>附加功能</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--blue)">主销轴线 ≠ 滑柱轴线</td>
+                <td>G点外伸至车轮内部</td>
+                <td>力臂 <em>a</em> 减小</td>
+                <td>式7-44/7-45 分子减小<br>F₃ 正比减小</td>
+                <td>主销偏移距变负值，制动稳定性↑</td>
+              </tr>
+              <tr>
+                <td style="color:var(--green)">弹簧轴线 ≠ 减振器轴线</td>
+                <td>弹簧下端靠近车轮，产生偏距 s</td>
+                <td>偏距 <em>s</em> 增大</td>
+                <td>式7-45 增加补偿项<br>F₃ 直接被抵消一部分</td>
+                <td>弹簧轴向力主动利用，提升平顺性</td>
+              </tr>
+              <tr>
+                <td style="color:var(--purple)">综合效果</td>
+                <td>两项措施叠加</td>
+                <td>a↓ 且 ΔF₃↑</td>
+                <td>F₃ 可降低到最小</td>
+                <td>在有限包络空间内实现最优隔振</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="notebox" style="margin-top:14px;">
+          <strong>结论：</strong>若三线共线，则 a 大且 s=0，F₃ 最大，悬架摩擦最严重。两个"不共线"是麦弗逊悬架在空间受限的前轮驱动车上实现良好隔振性能的<strong>工程必然选择</strong>，而非偶然布局。
+        </div>
+
+        <!-- Combined visual diagram -->
+        <div class="diag-wrap">
+          <svg viewBox="0 0 520 340" xmlns="http://www.w3.org/2000/svg" id="axis3-svg"></svg>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════
+     TAB 4: 设计指南
+═══════════════════════════════════ -->
+<div class="section" id="tab-guide">
+
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-dot" style="background:var(--orange)"></div>
+      <span class="card-title">麦弗逊悬架导向机构设计要点</span>
+    </div>
+    <div class="card-body">
+
+      <div class="notebox">
+        以下要点均来自教材 §7.5.五（麦弗逊式独立悬架导向机构设计），结合式7-44/7-45的工程含义。
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:13px;">
+
+        <div class="reason-box" style="border-color:var(--orange);">
+          <strong style="color:var(--orange);">1. 导向套横向力（F₃）是核心矛盾</strong><br>
+          F₃ 越大，活塞杆与导向套摩擦越严重，高频小振幅隔振失效。
+          减小 F₃ 是麦弗逊悬架导向机构设计的<strong>首要任务</strong>。
+        </div>
+
+        <div class="reason-box" style="border-color:var(--blue);">
+          <strong style="color:var(--blue);">2. 优先减小力臂 a（主销轴线设计）</strong><br>
+          将 G 点（下横臂-轮毂铰点）向车轮内侧外移，缩短 a。
+          同时使主销偏移距 r_s 变为负值，提高制动稳定性。
+          这是<span style="color:var(--blue);font-weight:700;">主销轴线 ≠ 滑柱轴线</span>的根本原因。
+        </div>
+
+        <div class="reason-box" style="border-color:var(--green);">
+          <strong style="color:var(--green);">3. 利用弹簧偏置补偿剩余 F₃（弹簧轴线设计）</strong><br>
+          弹簧下端向车轮侧偏移距离 s，弹簧轴向力 F₆ 通过 s 产生反向力矩。
+          由式7-45：ΔF₃ = F₆·s/(d-c)，s 越大、F₆ 越大，补偿越充分。
+          这是<span style="color:var(--green);font-weight:700;">弹簧轴线 ≠ 减振器轴线</span>的根本原因。
+        </div>
+
+        <div class="reason-box" style="border-color:var(--yellow);">
+          <strong style="color:var(--yellow);">4. 横臂长度的确定（图7-63）</strong><br>
+          横臂越长，车轮跳动时轮距变化越小（Bᵧ曲线越平缓），前轮定位参数变化越小，操稳性越好。
+          具体设计时，在满足布置要求前提下应<strong>尽量加长横臂长度</strong>。
+        </div>
+
+        <div class="reason-box" style="border-color:var(--purple);">
+          <strong style="color:var(--purple);">5. 横臂轴线布置（图7-62）</strong><br>
+          横臂抗前俯角 -β' 与主销后倾角 γ 的匹配，影响悬架跳动时 γ 角的变化规律。
+          应选择参数 β' 使运动瞬心 O 交于前轮后方，从而在悬架压缩行程使 γ 角增大，
+          产生制动时抑制前俯的力矩。
+        </div>
+
+        <div class="reason-box" style="border-color:var(--red);">
+          <strong style="color:var(--red);">6. 主销后倾角初始值</strong><br>
+          乘用车主销后倾角原始值推荐 −1°～+2°，车轮上跳时悬架每压缩10mm，
+          主销后倾角变化范围为 10'～40'。过大会使转向系对侧向力敏感，引起轮胎摆振。
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-dot" style="background:var(--green)"></div>
+      <span class="card-title">参数典型值参考范围</span>
+    </div>
+    <div class="card-body">
+      <div style="overflow-x:auto;">
+        <table class="sum-table">
+          <thead>
+            <tr><th>参数</th><th>含义</th><th>典型范围</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>F₁</td><td>前轮静载荷</td><td>2500～5000 N</td><td>依车型而定</td></tr>
+            <tr><td>a</td><td>轮心到滑柱轴线距</td><td>50～180 mm</td><td>越小越好，但受几何约束</td></tr>
+            <tr><td>c+b</td><td>导向套有效长度</td><td>150～350 mm</td><td>越大 F₃ 越小，但占空间</td></tr>
+            <tr><td>d</td><td>导向套全长</td><td>200～400 mm</td><td>行程+余量</td></tr>
+            <tr><td>s</td><td>弹簧-减振器轴线偏距</td><td>0～60 mm</td><td>偏置弹簧时使用</td></tr>
+            <tr><td>F₃/F₁</td><td>横向力比率</td><td>&lt;30%（目标）</td><td>越小平顺性越好</td></tr>
+            <tr><td>l₂/l₁</td><td>上/下横臂长比</td><td>0.6～1.0</td><td>推荐初选 0.65</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- end app -->
+
+<script>
+// ══════════════════════════
+//  STATE & INPUT WIRING
+// ══════════════════════════
+const INPS = {
+  F1:{n:'iF1',s:'sF1'},F6:{n:'iF6',s:'sF6'},
+  a:{n:'ia',s:'sa'},b:{n:'ib2',s:'sb2'},
+  c:{n:'ic',s:'sc'},d:{n:'id2',s:'sd2'},
+  sv:{n:'is',s:'ss'}
+};
+function gv(){
+  const g=k=>parseFloat(document.getElementById(INPS[k].n).value)||0;
+  return{
+    F1:g('F1')||3500, F6:g('F6'),
+    a:g('a')||1, b:g('b')||1,
+    c:g('c'), d:g('d')||1, sv:g('sv')
+  };
+}
+Object.values(INPS).forEach(({n,s})=>{
+  const ni=document.getElementById(n), si=document.getElementById(s);
+  ni.addEventListener('input',()=>{si.value=ni.value;fullUpdate();});
+  si.addEventListener('input',()=>{ni.value=si.value;fullUpdate();});
+});
+
+// TABS
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('tab-'+t.dataset.tab).classList.add('active');
+    fullUpdate();
+  });
+});
+
+// AXIS TABS
+document.querySelectorAll('.atab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.atab').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.axis-panel').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById('axis-'+t.dataset.axis).classList.add('on');
+  });
+});
+
+// Axis-2 local slider
+document.getElementById('s2-slider').addEventListener('input',()=>{updateAxis2Slider();});
+
+// ══════════════════════════
+//  FORMULA HELPERS
+// ══════════════════════════
+function calc44(p){
+  const{F1,a,b,c,d}=p;
+  const denom=(c+b)*(d-c);
+  if(denom<=0) return Infinity;
+  return F1*a*d/denom;
+}
+function calc45(p){
+  const{F6,d,c,sv}=p;
+  const base=calc44(p);
+  const dc=d-c; if(dc<=0) return base;
+  return base - F6*sv/dc;
+}
+function fmt1(x){return isFinite(x)?x.toFixed(1):'∞';}
+
+// ══════════════════════════
+//  MAIN UPDATE
+// ══════════════════════════
+function fullUpdate(){
+  const p=gv();
+  const f44=calc44(p);
+  const f45=calc45(p);
+  const df=f44-f45;
+  const ratio=(f45/p.F1*100);
+
+  // Tab1
+  document.getElementById('r44').textContent=fmt1(f44);
+  document.getElementById('r45').textContent=fmt1(f45);
+  document.getElementById('rv44').textContent=fmt1(f44);
+  document.getElementById('rv45').textContent=fmt1(f45);
+  document.getElementById('rvd').textContent=fmt1(df);
+  document.getElementById('rvr').textContent=fmt1(ratio)+'%';
+  document.getElementById('prog-pct').textContent=fmt1(ratio)+'%';
+
+  const pct44=Math.min(f44/p.F1*100,100);
+  const pct45=Math.min(Math.max(f45/p.F1*100,0),100);
+  document.getElementById('prog-fill44').style.width=pct44+'%';
+  document.getElementById('prog-fill45').style.width=pct45+'%';
+
+  // Color by ratio
+  const rc=document.getElementById('rvr');
+  rc.style.color=ratio>40?'var(--red)':ratio>25?'var(--yellow)':'var(--green)';
+
+  drawParamSVG(p,f44,f45);
+  updateSensitivity(p);
+  drawCurveSVG(p);
+  drawAxis1SVG(p);
+  drawAxis2SVG(p);
+  drawAxis3SVG(p);
+  updateAxis2Slider();
+}
+
+// ══════════════════════════
+//  SENSITIVITY
+// ══════════════════════════
+function updateSensitivity(p){
+  const base=calc44(p);
+  const params=[
+    {key:'a',  label:'力臂 a（↑→F₃↑最敏感）', color:'var(--blue)',  dir:1},
+    {key:'b',  label:'导套长 b（↑→F₃↓）',     color:'var(--green)', dir:-1},
+    {key:'c',  label:'弹簧座距 c（复杂）',       color:'var(--yellow)',dir:0},
+    {key:'d',  label:'导套全长 d（↑→影响混合）',color:'var(--purple)',dir:0},
+    {key:'F1', label:'载荷 F₁（↑→F₃↑正比）',  color:'var(--orange)',dir:1},
+  ];
+  let html='';
+  params.forEach(({key,label,color})=>{
+    const delta=p[key]||1;
+    const pp={...p};
+    pp[key]*=1.1;
+    const nv=calc44(pp);
+    const pct=((nv-base)/base*100);
+    const absPct=Math.abs(pct);
+    const sign=pct>=0?'+':'';
+    const barW=Math.min(absPct*3,100);
+    html+=`<div class="sens-item">
+      <div class="sens-name">${label}</div>
+      <div class="sens-bar-wrap">
+        <div class="sens-bar" style="width:${barW}%;background:${color}"></div>
+      </div>
+      <div class="sens-txt">+10% → F₃ <strong style="color:${color}">${sign}${pct.toFixed(1)}%</strong></div>
+    </div>`;
+  });
+  // Also show s for 7-45
+  const dc=p.d-p.c; if(dc>0){
+    const sEffect=p.F6*10/dc; // +10mm s
+    const pctS=-(sEffect/base*100);
+    html+=`<div class="sens-item">
+      <div class="sens-name">偏距 s（↑→F₃↓，式7-45）</div>
+      <div class="sens-bar-wrap">
+        <div class="sens-bar" style="width:${Math.min(Math.abs(pctS)*3,100)}%;background:var(--green)"></div>
+      </div>
+      <div class="sens-txt">+10mm s → F₃ <strong style="color:var(--green)">${pctS.toFixed(1)}%</strong></div>
+    </div>`;
+  }
+  document.getElementById('sens-grid').innerHTML=html;
+}
+
+// ══════════════════════════
+//  AXIS-2 LOCAL SLIDER
+// ══════════════════════════
+function updateAxis2Slider(){
+  const sv=parseFloat(document.getElementById('s2-slider').value)||0;
+  const p={...gv(),sv};
+  const f44=calc44(p);
+  const f45=calc45(p);
+  const dc=p.d-p.c>0?p.d-p.c:1;
+  document.getElementById('s2-val').textContent=sv;
+  document.getElementById('s2-f44').textContent=fmt1(f44);
+  document.getElementById('s2-f45').textContent=fmt1(f45);
+  document.getElementById('s2-df').textContent=fmt1(f44-f45);
+}
+
+// ══════════════════════════
+//  CURVE SVG
+// ══════════════════════════
+function drawCurveSVG(p){
+  const W=500,H=240;
+  const ml=52,mr=20,mt=24,mb=36;
+  const cw=W-ml-mr, ch=H-mt-mb;
+  const aMin=10,aMax=300;
+  const pts44=[], pts45=[];
+  for(let ai=aMin;ai<=aMax;ai+=5){
+    const pp={...p,a:ai};
+    pts44.push({x:ai,y:calc44(pp)});
+    pts45.push({x:ai,y:calc45(pp)});
+  }
+  const allY=[...pts44,...pts45].map(p=>p.y).filter(isFinite);
+  const yMin=0, yMax=Math.min(Math.max(...allY)*1.1, p.F1*1.5);
+  const xS=x=>(x-aMin)/(aMax-aMin)*cw+ml;
+  const yS=y=>mt+ch-(Math.min(Math.max(y,yMin),yMax)-yMin)/(yMax-yMin)*ch;
+
+  const path=pts=>pts.filter(p=>isFinite(p.y)&&p.y>=0)
+    .map((p,i)=>`${i===0?'M':'L'}${xS(p.x).toFixed(1)},${yS(p.y).toFixed(1)}`).join(' ');
+
+  const curA=p.a, cur44=calc44(p), cur45=calc45(p);
+
+  let s=`<rect width="${W}" height="${H}" fill="none"/>`;
+  // Grid
+  for(let i=0;i<=4;i++){
+    const x=ml+i*cw/4;
+    s+=`<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt+ch}" stroke="#1a3a5c" stroke-width="1"/>`;
+    const av=aMin+(aMax-aMin)*i/4;
+    s+=`<text x="${x}" y="${H-4}" fill="#4a6888" font-size="13" text-anchor="middle">${av.toFixed(0)}</text>`;
+  }
+  for(let i=0;i<=4;i++){
+    const y=mt+i*ch/4;
+    s+=`<line x1="${ml}" y1="${y}" x2="${ml+cw}" y2="${y}" stroke="#1a3a5c" stroke-width="1"/>`;
+    const fv=yMax-(yMax-yMin)*i/4;
+    s+=`<text x="${ml-4}" y="${y+5}" fill="#4a6888" font-size="11" text-anchor="end">${fv.toFixed(0)}</text>`;
+  }
+  // Axes
+  s+=`<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ch}" stroke="#2a5080" stroke-width="2"/>`;
+  s+=`<line x1="${ml}" y1="${mt+ch}" x2="${ml+cw}" y2="${mt+ch}" stroke="#2a5080" stroke-width="2"/>`;
+  // Labels
+  s+=`<text x="${ml+cw/2}" y="${H}" fill="#6a90b4" font-size="13" text-anchor="middle">力臂 a (mm)</text>`;
+  s+=`<text x="12" y="${mt+ch/2}" fill="#6a90b4" font-size="13" text-anchor="middle"
+    transform="rotate(-90,12,${mt+ch/2})">F₃ (N)</text>`;
+  // Curves
+  s+=`<path d="${path(pts44)}" fill="none" stroke="#58b8ff" stroke-width="2.5"/>`;
+  s+=`<path d="${path(pts45)}" fill="none" stroke="#3ee89a" stroke-width="2.5" stroke-dasharray="7,4"/>`;
+  // Current point
+  if(isFinite(cur44)&&cur44>=0){
+    s+=`<circle cx="${xS(curA)}" cy="${yS(cur44)}" r="6" fill="var(--orange)" stroke="#fff" stroke-width="1.5"/>`;
+  }
+  if(isFinite(cur45)&&cur45>=0){
+    s+=`<circle cx="${xS(curA)}" cy="${yS(cur45)}" r="5" fill="var(--orange)" stroke="#aaffcc" stroke-width="1.5"/>`;
+  }
+  document.getElementById('curve-svg').innerHTML=s;
+}
+
+// ══════════════════════════
+//  PARAM DIAGRAM SVG
+// ══════════════════════════
+function drawParamSVG(p,f44,f45){
+  const W=520,H=380;
+  // Layout: strut vertical, centered at x=280
+  const ax=280; // strut axis x
+  const gndY=340; // ground
+  const topY=60;  // top mount E
+  const botY=gndY-80; // lower guide bottom
+
+  // Scale: d → (botY-topY+40)
+  const sc=Math.min((botY-topY)/Math.max(p.d,1), 2.2);
+  const dH=p.d*sc;
+  const cH=p.c*sc;
+  const bH=p.b*sc;
+  const aW=Math.min(p.a*sc*1.2, 130);
+
+  const guideTop=topY+20;    // top of guide sleeve
+  const guideBot=guideTop+dH; // bottom of guide sleeve
+  const springTop=guideTop+cH; // spring seat top
+  const springBot=guideBot;    // spring seat bottom at guide bot
+  const Gx=ax+aW; // G point (wheel side)
+  const Gy=guideBot+30;
+  const Nx=Gx; // contact patch x
+  const Ny=gndY;
+
+  // spring axis: offset by s
+  const sW=Math.min(p.sv*sc*1.5, 60);
+  const springAx=ax+sW;
+
+  let s='';
+  // Ground
+  s+=`<rect x="0" y="${gndY}" width="${W}" height="${H-gndY}" fill="#3a2510" opacity=".6"/>`;
+  s+=`<line x1="0" y1="${gndY}" x2="${W}" y2="${gndY}" stroke="#7a5828" stroke-width="2.5"/>`;
+
+  // Wheel (circle)
+  const wr=38;
+  s+=`<circle cx="${Gx}" cy="${gndY-wr}" r="${wr}" fill="rgba(255,255,255,.04)" stroke="#a0b8cc" stroke-width="2"/>`;
+  s+=`<circle cx="${Gx}" cy="${gndY-wr}" r="5" fill="#6a8090"/>`;
+
+  // Lower arm (horizontal line from G to somewhere left)
+  s+=`<line x1="${ax-30}" y1="${Gy}" x2="${Gx}" y2="${Gy}" stroke="#8aaac0" stroke-width="3"/>`;
+  s+=`<circle cx="${Gx}" cy="${Gy}" r="6" fill="#8aaac0" stroke="#c0d4e4" stroke-width="1.5"/>`;
+  s+=`<text x="${Gx+10}" y="${Gy+5}" fill="#8aaac0" font-size="15"
+    font-family="Georgia,serif" font-style="italic" font-weight="700">G</text>`;
+
+  // Strut axis (dashed vertical)
+  s+=`<line x1="${ax}" y1="${topY}" x2="${ax}" y2="${gndY}"
+    stroke="#2a5080" stroke-width="1.5" stroke-dasharray="6,4" opacity=".5"/>`;
+  s+=`<text x="${ax-32}" y="${topY-8}" fill="#2a5080" font-size="12" font-family="sans-serif">滑柱轴线</text>`;
+
+  // Guide sleeve (tube)
+  const tw=14;
+  s+=`<rect x="${ax-tw/2}" y="${guideTop}" width="${tw}" height="${dH}" rx="3"
+    fill="#0a2040" stroke="#3060a0" stroke-width="2"/>`;
+
+  // Spring (coil around spring axis)
+  const coils=6;
+  const sch=(springBot-springTop)/coils;
+  const srad=20;
+  for(let i=0;i<coils;i++){
+    const y0=springTop+i*sch;
+    s+=`<path d="M${springAx-srad},${y0} Q${springAx},${y0+sch*0.3} ${springAx+srad},${y0+sch*0.5}
+       Q${springAx},${y0+sch*0.7} ${springAx-srad},${y0+sch}"
+      fill="none" stroke="#c8d880" stroke-width="2.5"/>`;
+  }
+  // Spring axis dashed
+  if(sW>2){
+    s+=`<line x1="${springAx}" y1="${springTop-15}" x2="${springAx}" y2="${springBot+5}"
+      stroke="#c8d880" stroke-width="1.5" stroke-dasharray="5,3" opacity=".6"/>`;
+    s+=`<text x="${springAx+5}" y="${springTop-18}" fill="#c8d880" font-size="12">弹簧轴线</text>`;
+  }
+
+  // Top mount E
+  s+=`<rect x="${ax-18}" y="${topY}" width="36" height="18" rx="4"
+    fill="#1a3050" stroke="#4080c0" stroke-width="2"/>`;
+  s+=`<text x="${ax}" y="${topY+13}" fill="#c0d4e4" font-size="13"
+    text-anchor="middle" font-weight="700">E</text>`;
+  s+=`<text x="${ax+22}" y="${topY+13}" fill="#6a90b4" font-size="12">（车身固定点）</text>`;
+
+  // Dimension: d (total guide length)
+  const ddX=ax-35;
+  s+=`<line x1="${ddX}" y1="${guideTop}" x2="${ddX}" y2="${guideBot}"
+    stroke="#8aaac0" stroke-width="1.5"
+    marker-start="url(#marP)" marker-end="url(#maP)"/>`;
+  s+=`<text x="${ddX-26}" y="${(guideTop+guideBot)/2+5}"
+    fill="#8aaac0" font-size="14" font-family="Georgia,serif" font-style="italic">d</text>`;
+
+  // Dimension: c (spring seat to bottom)
+  const dcX=ax-18;
+  if(cH>10){
+    s+=`<line x1="${dcX}" y1="${springTop}" x2="${dcX}" y2="${guideBot}"
+      stroke="#c8d880" stroke-width="1.5"
+      marker-start="url(#marP)" marker-end="url(#maP)" opacity=".8"/>`;
+    s+=`<text x="${dcX-16}" y="${(springTop+guideBot)/2+5}"
+      fill="#c8d880" font-size="14" font-family="Georgia,serif" font-style="italic">c</text>`;
+  }
+
+  // Dimension: b (top of guide to E)
+  if(bH>10){
+    const dbX=ax-52;
+    s+=`<line x1="${dbX}" y1="${guideTop-bH}" x2="${dbX}" y2="${guideTop}"
+      stroke="#f07820" stroke-width="1.5"
+      marker-start="url(#marP)" marker-end="url(#maP)" opacity=".8"/>`;
+    s+=`<text x="${dbX-16}" y="${guideTop-bH/2+5}"
+      fill="#f07820" font-size="14" font-family="Georgia,serif" font-style="italic">b</text>`;
+  }
+
+  // Dimension: a (horizontal, from strut axis to G)
+  const daY=Gy-18;
+  s+=`<line x1="${ax}" y1="${daY}" x2="${Gx}" y2="${daY}"
+    stroke="#58b8ff" stroke-width="1.5"
+    marker-start="url(#marP)" marker-end="url(#maP)"/>`;
+  s+=`<text x="${(ax+Gx)/2}" y="${daY-5}"
+    fill="#58b8ff" font-size="14" font-family="Georgia,serif" font-style="italic" text-anchor="middle">a</text>`;
+
+  // Dimension: s (spring offset)
+  if(sW>4){
+    const dsY=springTop-30;
+    s+=`<line x1="${ax}" y1="${dsY}" x2="${springAx}" y2="${dsY}"
+      stroke="#c8d880" stroke-width="1.5"
+      marker-start="url(#marP)" marker-end="url(#maP)"/>`;
+    s+=`<text x="${(ax+springAx)/2}" y="${dsY-5}"
+      fill="#c8d880" font-size="14" font-family="Georgia,serif" font-style="italic" text-anchor="middle">s</text>`;
+  }
+
+  // F₁ force (down arrow at contact patch)
+  s+=`<line x1="${Nx}" y1="${Ny-50}" x2="${Nx}" y2="${Ny-10}"
+    stroke="#ff6060" stroke-width="3" marker-end="url(#maR)"/>`;
+  s+=`<text x="${Nx+8}" y="${Ny-38}" fill="#ff6060"
+    font-size="14" font-family="Georgia,serif" font-style="italic" font-weight="700">F₁</text>`;
+
+  // F₃ force (horizontal arrow at bottom of guide)
+  const f3dir = f45>0 ? 1 : -1;
+  const f3len=40;
+  s+=`<line x1="${ax}" y1="${guideBot}" x2="${ax+f3len*f3dir}" y2="${guideBot}"
+    stroke="#f8d040" stroke-width="3" marker-end="url(#maY)"/>`;
+  s+=`<text x="${ax+f3len*f3dir+6}" y="${guideBot+5}"
+    fill="#f8d040" font-size="14" font-family="Georgia,serif" font-style="italic" font-weight="700">F₃</text>`;
+
+  // Defs
+  s=`<defs>
+    <marker id="maP" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#8aaac0"/></marker>
+    <marker id="marP" markerWidth="7" markerHeight="5" refX="1" refY="2.5" orient="auto">
+      <polygon points="7 0,0 2.5,7 5" fill="#8aaac0"/></marker>
+    <marker id="maR" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#ff6060"/></marker>
+    <marker id="maY" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#f8d040"/></marker>
+    <marker id="maG" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#3ee89a"/></marker>
+  </defs>`+s;
+
+  document.getElementById('param-svg').innerHTML=s;
+}
+
+// ══════════════════════════
+//  AXIS 1 SVG
+// ══════════════════════════
+function drawAxis1SVG(p){
+  const W=480,H=300;
+  let s=`<defs>
+    <marker id="aR" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#ff6060"/></marker>
+    <marker id="aG" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#3ee89a"/></marker>
+    <marker id="aO" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#f07820"/></marker>
+    <marker id="aB" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#58b8ff"/></marker>
+  </defs>`;
+
+  // Left diagram: G on strut axis (bad)
+  const lx=100, rx=340;
+  const gndY=270, strutTop=50, botG=220;
+  const wr=35;
+
+  function drawStrut(cx, Gx, label, col, aLabel){
+    // Ground
+    s+=`<line x1="${cx-80}" y1="${gndY}" x2="${cx+100}" y2="${gndY}" stroke="#7a5828" stroke-width="2"/>`;
+    // Wheel
+    s+=`<circle cx="${Gx}" cy="${gndY-wr}" r="${wr}" fill="rgba(255,255,255,.04)" stroke="#a0b8cc" stroke-width="1.5"/>`;
+    // Strut axis
+    s+=`<line x1="${cx}" y1="${strutTop}" x2="${cx}" y2="${gndY}"
+      stroke="#2a5080" stroke-width="1.5" stroke-dasharray="5,4" opacity=".5"/>`;
+    // Strut tube
+    s+=`<rect x="${cx-7}" y="${strutTop+10}" width="14" height="${botG-strutTop-10}" rx="3"
+      fill="#0a2040" stroke="#3060a0" stroke-width="2"/>`;
+    // Top mount
+    s+=`<rect x="${cx-14}" y="${strutTop}" width="28" height="16" rx="3"
+      fill="#1a3050" stroke="#4080c0" stroke-width="1.5"/>`;
+    s+=`<text x="${cx}" y="${strutTop+12}" fill="#c0d4e4" font-size="12" text-anchor="middle" font-weight="700">E</text>`;
+    // Lower arm
+    s+=`<line x1="${cx-20}" y1="${botG}" x2="${Gx}" y2="${botG}" stroke="#8aaac0" stroke-width="2.5"/>`;
+    // G point
+    s+=`<circle cx="${Gx}" cy="${botG}" r="7" fill="${col}" stroke="#fff" stroke-width="1.5"/>`;
+    s+=`<text x="${Gx+10}" y="${botG+5}" fill="${col}"
+      font-size="14" font-family="Georgia,serif" font-style="italic" font-weight="700">G</text>`;
+    // Kingpin line: from E to G extended to ground
+    const kx1=cx, ky1=strutTop+8;
+    const kx2=Gx, ky2=botG;
+    const slope=(ky2-ky1)/(kx2-kx1);
+    const kxg=kx2+(gndY-ky2)/slope;
+    s+=`<line x1="${kx1}" y1="${ky1}" x2="${kxg.toFixed(0)}" y2="${gndY}"
+      stroke="${col}" stroke-width="2" stroke-dasharray="7,4" opacity=".7"/>`;
+    // a dimension
+    const aY=botG-20;
+    if(Math.abs(Gx-cx)>4){
+      s+=`<line x1="${cx}" y1="${aY}" x2="${Gx}" y2="${aY}"
+        stroke="#58b8ff" stroke-width="1.5" marker-end="url(#aB)"/>`;
+      s+=`<text x="${(cx+Gx)/2}" y="${aY-5}"
+        fill="#58b8ff" font-size="13" font-family="Georgia,serif" font-style="italic"
+        text-anchor="middle">${aLabel}</text>`;
+    }
+    // Label
+    s+=`<text x="${cx}" y="${gndY+22}" fill="${col}"
+      font-size="13" text-anchor="middle" font-weight="700">${label}</text>`;
+  }
+
+  // Left: G on axis (a big)
+  drawStrut(lx, lx, '共轴（a 大）', '#ff6060', 'a 大');
+  // Right: G offset (a small)
+  drawStrut(rx, rx+60, 'G点外伸（a 小）', '#3ee89a', 'a 小');
+
+  // Arrow between
+  s+=`<text x="${W/2}" y="${H/2}" fill="#f07820" font-size="20" text-anchor="middle">→</text>`;
+  s+=`<text x="${W/2}" y="${H/2+18}" fill="#f07820" font-size="12" text-anchor="middle">改进</text>`;
+
+  document.getElementById('axis1-svg').innerHTML=s;
+}
+
+// ══════════════════════════
+//  AXIS 2 SVG
+// ══════════════════════════
+function drawAxis2SVG(p){
+  const W=480,H=260;
+  let s=`<defs>
+    <marker id="b2R" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#ff6060"/></marker>
+    <marker id="b2G" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#3ee89a"/></marker>
+    <marker id="b2Y" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#f8d040"/></marker>
+  </defs>`;
+
+  // Two diagrams: s=0 (left) and s>0 (right)
+  function drawSprungStrut(cx, sv, label, fCol){
+    const top=40, bot=220, wr=28, Gx=cx+50, gndY=240;
+    // Ground
+    s+=`<line x1="${cx-60}" y1="${gndY}" x2="${cx+90}" y2="${gndY}" stroke="#7a5828" stroke-width="2"/>`;
+    // Strut tube
+    s+=`<rect x="${cx-7}" y="${top+10}" width="14" height="${bot-top-10}" rx="3"
+      fill="#0a2040" stroke="#3060a0" stroke-width="2"/>`;
+    // Spring (offset)
+    const spX=cx+sv*2;
+    const coils=5; const sh=(bot-top)/coils; const srad=16;
+    for(let i=0;i<coils;i++){
+      const y0=top+i*sh;
+      s+=`<path d="M${spX-srad},${y0} Q${spX},${y0+sh*0.4} ${spX+srad},${y0+sh*0.5}
+         Q${spX},${y0+sh*0.7} ${spX-srad},${y0+sh}"
+        fill="none" stroke="#c8d880" stroke-width="2.5"/>`;
+    }
+    // Strut axis
+    s+=`<line x1="${cx}" y1="${top-5}" x2="${cx}" y2="${bot+5}"
+      stroke="#3060a0" stroke-width="1.5" stroke-dasharray="5,3" opacity=".5"/>`;
+    // Spring axis
+    if(sv>0){
+      s+=`<line x1="${spX}" y1="${top-5}" x2="${spX}" y2="${bot+5}"
+        stroke="#c8d880" stroke-width="1.5" stroke-dasharray="5,3" opacity=".5"/>`;
+      // s dimension
+      s+=`<line x1="${cx}" y1="${top-20}" x2="${spX}" y2="${top-20}"
+        stroke="#c8d880" stroke-width="1.5" marker-end="url(#b2Y)"/>`;
+      s+=`<text x="${(cx+spX)/2}" y="${top-23}" fill="#c8d880"
+        font-size="13" font-family="Georgia,serif" font-style="italic" text-anchor="middle">s</text>`;
+    }
+    // F₆ force (down in spring)
+    s+=`<line x1="${spX}" y1="${top+20}" x2="${spX}" y2="${top+55}"
+      stroke="#c8d880" stroke-width="2.5" marker-end="url(#b2Y)"/>`;
+    s+=`<text x="${spX+6}" y="${top+42}" fill="#c8d880"
+      font-size="12" font-family="Georgia,serif" font-style="italic">F₆</text>`;
+    // F₃ arrow
+    s+=`<line x1="${cx-5}" y1="${bot}" x2="${cx-35}" y2="${bot}"
+      stroke="${fCol}" stroke-width="3" marker-end="url(#b2G)"/>`;
+    s+=`<text x="${cx-38}" y="${bot+4}" fill="${fCol}"
+      font-size="12" font-family="Georgia,serif" font-style="italic" text-anchor="end">F₃</text>`;
+    // Label
+    s+=`<text x="${cx}" y="${gndY+16}" fill="${fCol}"
+      font-size="12" text-anchor="middle" font-weight="700">${label}</text>`;
+  }
+
+  drawSprungStrut(120, 0, 's=0（F₃较大）', '#ff6060');
+  drawSprungStrut(360, 18, 's>0（F₃减小）', '#3ee89a');
+  // Arrow
+  s+=`<text x="${W/2}" y="${H/2+10}" fill="#f07820" font-size="20" text-anchor="middle">→</text>`;
+  s+=`<text x="${W/2}" y="${H/2+28}" fill="#f07820" font-size="12" text-anchor="middle">偏置弹簧</text>`;
+
+  document.getElementById('axis2-svg').innerHTML=s;
+}
+
+// ══════════════════════════
+//  AXIS 3 COMBINED SVG
+// ══════════════════════════
+function drawAxis3SVG(p){
+  const W=520, H=340;
+  let s=`<defs>
+    <marker id="c3B" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#58b8ff"/></marker>
+    <marker id="c3G" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#3ee89a"/></marker>
+    <marker id="c3R" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#ff6060"/></marker>
+    <marker id="c3P" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#c080ff"/></marker>
+    <marker id="c3Y" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <polygon points="0 0,7 2.5,0 5" fill="#f8d040"/></marker>
+  </defs>`;
+
+  const gndY=300;
+  // Ground
+  s+=`<rect x="0" y="${gndY}" width="${W}" height="${H-gndY}" fill="#3a2510" opacity=".5"/>`;
+  s+=`<line x1="0" y1="${gndY}" x2="${W}" y2="${gndY}" stroke="#7a5828" stroke-width="2.5"/>`;
+
+  // Strut
+  const ax=200, top=50, bot=240;
+  s+=`<rect x="${ax-9}" y="${top+10}" width="18" height="${bot-top-10}" rx="4"
+    fill="#0a2040" stroke="#3060a0" stroke-width="2.5"/>`;
+  s+=`<line x1="${ax}" y1="${top}" x2="${ax}" y2="${gndY}"
+    stroke="#2a5080" stroke-width="1.5" stroke-dasharray="6,4" opacity=".4"/>`;
+
+  // Top mount E
+  s+=`<rect x="${ax-16}" y="${top}" width="32" height="18" rx="4"
+    fill="#1a3050" stroke="#4080c0" stroke-width="2"/>`;
+  s+=`<text x="${ax}" y="${top+13}" fill="#c0d4e4" font-size="13" text-anchor="middle" font-weight="700">E</text>`;
+
+  // Spring (offset to the right)
+  const spAx=ax+36;
+  const coils=6; const sh=(bot-top)/coils; const srad=18;
+  for(let i=0;i<coils;i++){
+    const y0=top+i*sh;
+    s+=`<path d="M${spAx-srad},${y0} Q${spAx},${y0+sh*.35} ${spAx+srad},${y0+sh*.5}
+       Q${spAx},${y0+sh*.65} ${spAx-srad},${y0+sh}"
+      fill="none" stroke="#c8d880" stroke-width="2.5"/>`;
+  }
+  // Spring axis
+  s+=`<line x1="${spAx}" y1="${top-8}" x2="${spAx}" y2="${bot+5}"
+    stroke="#c8d880" stroke-width="1.5" stroke-dasharray="5,3" opacity=".6"/>`;
+
+  // Lower arm – G shifted toward wheel
+  const Gx=ax+80; const Gy=bot+15;
+  s+=`<line x1="${ax-20}" y1="${Gy}" x2="${Gx}" y2="${Gy}" stroke="#8aaac0" stroke-width="3"/>`;
+  s+=`<circle cx="${Gx}" cy="${Gy}" r="7" fill="#3ee89a" stroke="#fff" stroke-width="1.5"/>`;
+  s+=`<text x="${Gx+10}" y="${Gy+5}" fill="#3ee89a"
+    font-size="14" font-family="Georgia,serif" font-style="italic" font-weight="700">G</text>`;
+
+  // Kingpin line (E → G, extended to ground) ≠ strut axis
+  const kSlope=(Gy-(top+8))/(Gx-ax);
+  const kxGnd=Gx+(gndY-Gy)/kSlope;
+  s+=`<line x1="${ax}" y1="${top+8}" x2="${kxGnd.toFixed(0)}" y2="${gndY}"
+    stroke="#c080ff" stroke-width="2.5" stroke-dasharray="8,4" opacity=".8"/>`;
+  s+=`<text x="${kxGnd+5}" y="${gndY-10}" fill="#c080ff" font-size="13" font-weight="700">主销轴线</text>`;
+
+  // Wheel
+  const wr=40;
+  s+=`<circle cx="${Gx+30}" cy="${gndY-wr}" r="${wr}"
+    fill="rgba(255,255,255,.04)" stroke="#a0b8cc" stroke-width="2"/>`;
+  s+=`<circle cx="${Gx+30}" cy="${gndY-wr}" r="5" fill="#6a8090"/>`;
+
+  // Axis labels
+  s+=`<text x="${ax-5}" y="${top-14}" fill="#3060a0" font-size="12" text-anchor="end">滑柱轴线</text>`;
+  s+=`<text x="${spAx+5}" y="${top-14}" fill="#c8d880" font-size="12">弹簧轴线</text>`;
+
+  // F₁ force
+  const Nx=Gx+30;
+  s+=`<line x1="${Nx}" y1="${gndY-75}" x2="${Nx}" y2="${gndY-12}"
+    stroke="#ff6060" stroke-width="3" marker-end="url(#c3R)"/>`;
+  s+=`<text x="${Nx+8}" y="${gndY-50}" fill="#ff6060"
+    font-size="14" font-family="Georgia,serif" font-style="italic" font-weight="700">F₁</text>`;
+
+  // Reduced F₃
+  s+=`<line x1="${ax-5}" y1="${bot}" x2="${ax-45}" y2="${bot}"
+    stroke="#3ee89a" stroke-width="3" marker-end="url(#c3G)"/>`;
+  s+=`<text x="${ax-48}" y="${bot+4}" fill="#3ee89a"
+    font-size="12" text-anchor="end">F₃（减小后）</text>`;
+
+  // s dimension
+  s+=`<line x1="${ax}" y1="${top+30}" x2="${spAx}" y2="${top+30}"
+    stroke="#c8d880" stroke-width="1.5" marker-end="url(#c3Y)"/>`;
+  s+=`<text x="${(ax+spAx)/2}" y="${top+24}" fill="#c8d880"
+    font-size="13" font-family="Georgia,serif" font-style="italic" text-anchor="middle">s</text>`;
+
+  // a dimension
+  s+=`<line x1="${ax}" y1="${Gy-20}" x2="${Gx}" y2="${Gy-20}"
+    stroke="#58b8ff" stroke-width="1.5" marker-end="url(#c3B)"/>`;
+  s+=`<text x="${(ax+Gx)/2}" y="${Gy-24}" fill="#58b8ff"
+    font-size="13" font-family="Georgia,serif" font-style="italic" text-anchor="middle">a（缩短）</text>`;
+
+  // Legend
+  const lx=10, lys=[20,40,60,80];
+  s+=`<rect x="${lx}" y="${lys[0]-14}" width="160" height="78" rx="5" fill="#0a1826" stroke="#1a3a5c" stroke-width="1"/>`;
+  s+=`<line x1="${lx+6}" y1="${lys[0]}" x2="${lx+26}" y2="${lys[0]}" stroke="#3060a0" stroke-width="2" stroke-dasharray="5,3"/>`;
+  s+=`<text x="${lx+30}" y="${lys[0]+4}" fill="#3060a0" font-size="12">滑柱轴线</text>`;
+  s+=`<line x1="${lx+6}" y1="${lys[1]}" x2="${lx+26}" y2="${lys[1]}" stroke="#c080ff" stroke-width="2" stroke-dasharray="5,3"/>`;
+  s+=`<text x="${lx+30}" y="${lys[1]+4}" fill="#c080ff" font-size="12">主销轴线（不共线①）</text>`;
+  s+=`<line x1="${lx+6}" y1="${lys[2]}" x2="${lx+26}" y2="${lys[2]}" stroke="#c8d880" stroke-width="2" stroke-dasharray="5,3"/>`;
+  s+=`<text x="${lx+30}" y="${lys[2]+4}" fill="#c8d880" font-size="12">弹簧轴线（不共线②）</text>`;
+  s+=`<circle cx="${lx+14}" cy="${lys[3]}" r="5" fill="#3ee89a"/>`;
+  s+=`<text x="${lx+30}" y="${lys[3]+4}" fill="#3ee89a" font-size="12">G点（外伸后位置）</text>`;
+
+  document.getElementById('axis3-svg').innerHTML=s;
+}
+
+// ══════════════════════════
+//  INIT
+// ══════════════════════════
+fullUpdate();
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+if (e.key === 'F12' || 
+(e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+(e.ctrlKey && e.key === 'U') ||
+(e.ctrlKey && e.key === 'S')) {
+e.preventDefault();
+return false;
+}
+});
+
+</script>
+<script>
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || 
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+        (e.ctrlKey && e.key === 'U') ||
+        (e.ctrlKey && e.key === 'S')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+</script>
+
+</body>
+</html>
